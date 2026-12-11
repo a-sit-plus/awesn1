@@ -8,6 +8,8 @@ package at.asitplus.awesn1.serialization
 import at.asitplus.awesn1.Asn1Decodable
 import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1Encodable
+import at.asitplus.awesn1.Asn1Exception
+import at.asitplus.awesn1.Asn1TagMismatchException
 import at.asitplus.awesn1.ASN1_DESCRIPTOR_OPAQUE
 import at.asitplus.awesn1.encoding.decodeFromDer
 import at.asitplus.awesn1.encoding.encodeToDer
@@ -80,9 +82,31 @@ interface Asn1Serializable<A : Asn1Element, T : Asn1Encodable<A>> :
 // 2: for non-der binary formats like cose or protobuf. this will mos def get us huge performance gains
 abstract class Asn1Serializer<A : Asn1Element, T : Asn1Encodable<A>>(
     override val leadingTags: Set<Asn1Element.Tag>,
-    decodable: Asn1Decodable<A, T>,
+    private val decodable: Asn1Decodable<A, T>,
     private val fallbackSerializer: KSerializer<T>? = null,
 ) : Asn1Serializable<A, T>, Asn1Decodable<A, T> by decodable {
+
+    /** Decodes [src] after [verifyTag]. */
+    @Throws(Asn1Exception::class)
+    override fun decodeFromTlv(src: A, assertTag: Asn1Element.Tag?): T {
+        verifyTag(src, assertTag)
+        return decodable.doDecode(src)
+    }
+
+    /**
+     * Checks the tag of [src]: against [assertTag] for an implicitly tagged element, otherwise against [leadingTags].
+     */
+    @Throws(Asn1TagMismatchException::class)
+    override fun verifyTag(src: A, assertTag: Asn1Element.Tag?) {
+        if (assertTag != null) {
+            if (src.tag != assertTag) throw Asn1TagMismatchException(assertTag, src.tag)
+        } else if (leadingTags.isNotEmpty() && src.tag !in leadingTags) {
+            throw Asn1TagMismatchException(
+                leadingTags.first(), src.tag,
+                if (leadingTags.size > 1) "Expected one of $leadingTags." else null
+            )
+        }
+    }
 
     override fun deserialize(decoder: Decoder): T = runWrappingAs(a = ::SerializationException) {
         if (decoder is Asn1DerDecoder) ByteArraySerializer().deserialize(decoder).let { decodeFromDer(it) }

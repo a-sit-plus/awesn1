@@ -1,7 +1,11 @@
 # Changelog
 
 ## NEXT
-
+* **Fixes:**
+    * Decoders now reject an element whose tag is not their type's, unless an implicit tag is asserted.
+    * **Breaking:** `X500RelativeDistinguishedName.attrsAndValues` is a `LenientSet` instead of a `Set`. A decoded RDN
+      out of DER order or with duplicate attributes now re-encodes unchanged, instead of being reordered and
+      deduplicated, which changed the bytes of signed certificates.
 
 ## 0.10.1
 * **Fixes:**

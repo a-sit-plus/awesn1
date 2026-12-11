@@ -7,21 +7,26 @@ import at.asitplus.awesn1.Asn1Element
 import at.asitplus.awesn1.Asn1String
 import at.asitplus.awesn1.Identifiable
 import at.asitplus.awesn1.ObjectIdentifier
+import at.asitplus.awesn1.serialization.LenientSet
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
 /**
- *
  * As per [RFC5280](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.4):
  * ```
  *    RelativeDistinguishedName ::=
  *      SET SIZE (1..MAX) OF AttributeTypeAndValue
  * ```
+ *
+ * [attrsAndValues] is a [LenientSet]. A decoded RDN that is not valid DER (attributes out of canonical order, or
+ * the same attribute twice) keeps its wire order and its duplicates, so it re-encodes to the bytes it was decoded
+ * from, and a signature over them still verifies. An RDN created from a [Set] has set semantics and is encoded in
+ * canonical DER order. **Do not assume any particular order.** [LenientSet.toValidatedSet] rejects duplicates.
  */
-
 @Serializable
 @JvmInline
-value class X500RelativeDistinguishedName(val attrsAndValues: Set<X500AttributeTypeAndValue>) {
+value class X500RelativeDistinguishedName internal constructor(val attrsAndValues: LenientSet<X500AttributeTypeAndValue>) {
+    constructor(attrsAndValues: Set<X500AttributeTypeAndValue>) : this(LenientSet(attrsAndValues))
     constructor(singleItem: X500AttributeTypeAndValue) : this(setOf(singleItem))
 }
 
