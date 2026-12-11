@@ -1,7 +1,12 @@
 # Changelog
 
 ## NEXT
-
+* **Fixes:**
+    * **Breaking:** Decoders now reject an element whose tag is not their type's, unless an implicit tag is asserted.
+      Previously `decodeFromTlv` without `assertTag`, and the DER format for `ObjectIdentifier`, `Asn1Integer`,
+      `Asn1Real`, `Asn1BitString`, `Asn1Time` and the `Asn1String` subtype serializers, decoded the content of any
+      element: a PrintableString holding `55 04 03` decoded as OID 2.5.4.3. Pass `assertTag` to decode implicitly
+      tagged elements.
 
 ## 0.10.1
 * **Fixes:**

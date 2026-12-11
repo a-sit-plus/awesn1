@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromByteArray
+import kotlinx.serialization.encodeToByteArray
 
 /*
  * Tag confusion in the DER format: a property of type T must reject an element whose tag is not T's (or not the tag
@@ -44,6 +45,9 @@ private fun shouldRejectTag(decode: () -> Any?) {
 @Serializable data class TagConfusionBitStringBox(val value: Asn1BitString)
 @Serializable data class TagConfusionTimeBox(val value: Asn1Time)
 @Serializable data class TagConfusionImplicitIntBox(@property:Asn1Tag(tagNumber = 1u) val value: Int)
+@Serializable data class TagConfusionImplicitOidBox(@property:Asn1Tag(tagNumber = 2u) val value: ObjectIdentifier)
+@Serializable data class TagConfusionImplicitAsn1IntegerBox(@property:Asn1Tag(tagNumber = 3u) val value: Asn1Integer)
+@Serializable data class TagConfusionImplicitTimeBox(@property:Asn1Tag(tagNumber = 4u) val value: Asn1Time)
 
 private class Confusion(val property: String, val input: String, val hex: String, val decode: (ByteArray) -> Any?)
 
@@ -62,6 +66,8 @@ private val propertyConfusions = listOf(
     Confusion("Asn1Time", "a PrintableString holding a GeneralizedTime", "3011130f$generalizedTime") { DER.decodeFromByteArray<TagConfusionTimeBox>(it).value },
     Confusion("[1] IMPLICIT Int", "a [2] element", "3003820105") { DER.decodeFromByteArray<TagConfusionImplicitIntBox>(it).value },
     Confusion("[1] IMPLICIT Int", "the universal INTEGER tag", "3003020105") { DER.decodeFromByteArray<TagConfusionImplicitIntBox>(it).value },
+    Confusion("[2] IMPLICIT ObjectIdentifier", "a [3] element", "3005830355 0403") { DER.decodeFromByteArray<TagConfusionImplicitOidBox>(it).value },
+    Confusion("[2] IMPLICIT ObjectIdentifier", "the universal OBJECT IDENTIFIER tag", "3005060355 0403") { DER.decodeFromByteArray<TagConfusionImplicitOidBox>(it).value },
 )
 
 private val topLevelConfusions = listOf(
@@ -97,6 +103,21 @@ val SerializationTagConfusionTest by matrixSuite {
         }
         "a [1] IMPLICIT INTEGER property" {
             DER.decodeFromByteArray<TagConfusionImplicitIntBox>("3003810105".der()).value shouldBe 5
+        }
+        "a [2] IMPLICIT ObjectIdentifier property" {
+            DER.decodeFromByteArray<TagConfusionImplicitOidBox>("3005820355 0403".der()).value shouldBe ObjectIdentifier("2.5.4.3")
+        }
+        "a [3] IMPLICIT Asn1Integer property" {
+            DER.decodeFromByteArray<TagConfusionImplicitAsn1IntegerBox>("3003830105".der()).value shouldBe Asn1Integer(5)
+        }
+        "a [4] IMPLICIT Asn1Time property" {
+            DER.decodeFromByteArray<TagConfusionImplicitTimeBox>("3011840f$generalizedTime".der()).value shouldBe Asn1Time("20250101000000Z")
+        }
+        "implicitly tagged awesn1 types round-trip" {
+            val oid = TagConfusionImplicitOidBox(ObjectIdentifier("2.5.4.3"))
+            DER.decodeFromByteArray<TagConfusionImplicitOidBox>(DER.encodeToByteArray(oid)) shouldBe oid
+            val integer = TagConfusionImplicitAsn1IntegerBox(Asn1Integer(5))
+            DER.decodeFromByteArray<TagConfusionImplicitAsn1IntegerBox>(DER.encodeToByteArray(integer)) shouldBe integer
         }
     }
 }

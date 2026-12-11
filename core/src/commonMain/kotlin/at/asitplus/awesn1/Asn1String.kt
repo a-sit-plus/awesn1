@@ -617,8 +617,10 @@ private inline fun <T : Asn1String> decodeImplicitlyTaggedAsn1StringSubtype(
     decodeWithSemanticTag: (Asn1Primitive) -> T,
     decodeImplicitContent: (ByteArray) -> T,
 ): T {
-    if (assertTag != null && src.tag != assertTag) {
-        throw Asn1TagMismatchException(assertTag, src.tag)
+    // Without an asserted implicit tag, only the string type's own tag is acceptable.
+    val expectedTag = assertTag ?: semanticTag
+    if (src.tag != expectedTag) {
+        throw Asn1TagMismatchException(expectedTag, src.tag)
     }
     val result = if (src.tag == semanticTag) {
         decodeWithSemanticTag(src)
