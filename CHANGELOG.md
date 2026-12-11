@@ -1,5 +1,7 @@
 # Changelog
 
+## NEXT
+
 ## 0.11.0
 * **Fixes:**
     * Decoders now reject an element whose tag is not their type's, unless an implicit tag is asserted.
