@@ -1,6 +1,6 @@
 # Changelog
 
-## NEXT
+## 0.11.0
 * **Fixes:**
     * Decoders now reject an element whose tag is not their type's, unless an implicit tag is asserted.
     * **Breaking:** `X500RelativeDistinguishedName.attrsAndValues` is a `LenientSet` instead of a `Set`. A decoded RDN
