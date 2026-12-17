@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.4.21"
 serialization = "1.13.0"
-agp = "9.1.1"
+agp = "9.5.3"
 kotlinxIoCore = "0.9.3"
 kotlinpoet = "2.2.0"
 asp = "20260722"

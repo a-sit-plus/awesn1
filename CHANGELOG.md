@@ -2,6 +2,11 @@
 
 ## NEXT
 
+## 0.11.1
+* Decoding a `SET OF` into a `LenientSet` no longer hashes its members, so members with colliding hashes no longer make decoding,
+  `equals`, `hashCode` and `toValidatedSet()` quadratic; new: `Asn1Structure.containsDuplicates`.
+* AGP 9.5.3
+
 ## 0.11.0
 * **Fixes:**
     * Decoders now reject an element whose tag is not their type's, unless an implicit tag is asserted.

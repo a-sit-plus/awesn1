@@ -811,10 +811,36 @@ sealed class Asn1Structure(
     val isActuallySorted: Boolean
         get() {
             isActuallySortedCache?.let { return it }
-            val sorted = children.sortedWith(DerEncodedElementComparator) == children
-            isActuallySortedCache = sorted
-            return sorted
+            checkOrder()
+            return isActuallySortedCache!!
         }
+
+    @Volatile
+    private var containsDuplicatesCache: Boolean? = null
+
+    /**
+     * Indicates whether two children have identical encodings. A valid DER `SET OF` never does.
+     *
+     * Computed by comparing encodings, together with [isActuallySorted], and cached. It never hashes children: their
+     * hashes are attacker-controlled when parsed, and a hash-based set of colliding children costs one `equals` call
+     * per pair.
+     */
+    @InternalAwesn1Api //we can decide to remove later
+    val containsDuplicates: Boolean
+        get() {
+            containsDuplicatesCache?.let { return it }
+            checkOrder()
+            return containsDuplicatesCache!!
+        }
+
+    /** Sorts a copy of [children] once, unless they are known to be sorted, and fills both caches. */
+    private fun checkOrder() {
+        val known = isActuallySortedCache == true
+        val sorted = if (known) children else children.sortedWith(DerEncodedElementComparator)
+        isActuallySortedCache = known || sorted == children
+        containsDuplicatesCache =
+            (1 until sorted.size).any { DerEncodedElementComparator.compare(sorted[it - 1], sorted[it]) == 0 }
+    }
 
     override operator fun iterator() = Iterator(isForward = true)
     fun reverseIterator() = Iterator(isForward = false)
@@ -1225,6 +1251,9 @@ class Asn1EncapsulatingOctetString private constructor(
      * indicated whether the structure's children are actually sorted.
      */
     val isActuallySorted: Boolean get() = _sequence.isActuallySorted
+
+    /** @see Asn1Structure.containsDuplicates */
+    val containsDuplicates: Boolean get() = _sequence.containsDuplicates
 
     /**
      * Decodes the content of this ASN.1 structure using the provided [decoder] lambda.
